@@ -1,9 +1,5 @@
-// ============================================================
-// property.module.ts — "Ko'chmas mulk (property)" qismi uchun modul
-// ============================================================
-// Hozircha bo'sh qobiq: e'lon qo'shish, qidirish, tahrirlash kabi
-// funksiyalar keyinchalik shu modulning ichiga yoziladi.
 import { Module } from '@nestjs/common';
 
+// Ko'chmas mulk (Property) e'lonlari bilan bog'liq funksiyalar moduli
 @Module({})
 export class PropertyModule {}

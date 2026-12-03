@@ -1,6 +1,7 @@
 import { Schema } from 'mongoose';
-import { PropertyLocation, PropertyStatus, PropertyType } from '../libs/enums/property.enum';
+import { PropertyLocation, PropertyStatus, PropertyType } from '../libs/enums/property.enum.js';
 
+// Ko'chmas mulk e'lonlari uchun MongoDB sxemasi
 const PropertySchema = new Schema(
 	{
 		propertyType: {
@@ -51,6 +52,7 @@ const PropertySchema = new Schema(
 			required: true,
 		},
 
+		// Faollik ko'rsatkichlari va reyting
 		propertyViews: {
 			type: Number,
 			default: 0,
@@ -80,6 +82,7 @@ const PropertySchema = new Schema(
 			type: String,
 		},
 
+		// Ayirboshlash (barter) yoki ijaraga berish imkoniyati
 		propertyBarter: {
 			type: Boolean,
 			default: false,
@@ -90,12 +93,14 @@ const PropertySchema = new Schema(
 			default: false,
 		},
 
+		// E'lon egasi (Member kolleksiyasiga bog'lanadi)
 		memberId: {
 			type: Schema.Types.ObjectId,
 			required: true,
 			ref: 'Member',
 		},
 
+		// Sotilgan, o'chirilgan va qurilgan sanalar
 		soldAt: {
 			type: Date,
 		},
@@ -111,6 +116,7 @@ const PropertySchema = new Schema(
 	{ timestamps: true, collection: 'properties' },
 );
 
+// Bir xil tur, joylashuv, sarlavha va narxdagi takroriy e'lonlarni oldini oluvchi unikal indeks
 PropertySchema.index({ propertyType: 1, propertyLocation: 1, propertyTitle: 1, propertyPrice: 1 }, { unique: true });
 
 export default PropertySchema;

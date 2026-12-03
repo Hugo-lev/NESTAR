@@ -1,12 +1,10 @@
-// ============================================================
-// nestar-batch e2e test — ilovani ishga tushirib, HTTP orqali tekshiradi
-// ============================================================
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { NestarBatchModule } from './../src/nestar-batch.module.js';
 
+// nestar-batch ilovasining E2E testi
 describe('NestarBatchController (e2e)', () => {
 	let app: INestApplication<App>;
 

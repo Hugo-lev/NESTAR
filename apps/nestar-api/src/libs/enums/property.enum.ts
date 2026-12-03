@@ -1,5 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
+// Ko'chmas mulk turi (kvartira, villa yoki hovli)
 export enum PropertyType {
 	APARTMENT = 'APARTMENT',
 	VILLA = 'VILLA',
@@ -9,6 +10,7 @@ registerEnumType(PropertyType, {
 	name: 'PropertyType',
 });
 
+// Mulk e'loni holati (kutishda, faol, sotilgan, o'chirilgan)
 export enum PropertyStatus {
 	HOLD = 'HOLD',
 	ACTIVE = 'ACTIVE',
@@ -19,6 +21,7 @@ registerEnumType(PropertyStatus, {
 	name: 'PropertyStatus',
 });
 
+// Mulk joylashgan shaharlar ro'yxati
 export enum PropertyLocation {
 	SEOUL = 'SEOUL',
 	BUSAN = 'BUSAN',

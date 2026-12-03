@@ -1,6 +1,7 @@
 import { Schema } from 'mongoose';
-import { CommentGroup, CommentStatus } from '../libs/enums/comment.enum';
+import { CommentGroup, CommentStatus } from '../libs/enums/comment.enum.js';
 
+// Izohlar (kommentariyalar) uchun MongoDB sxemasi
 const CommentSchema = new Schema(
 	{
 		commentStatus: {
@@ -9,6 +10,7 @@ const CommentSchema = new Schema(
 			default: CommentStatus.ACTIVE,
 		},
 
+		// Izoh qaysi bo'limga tegishliligi (MEMBER, ARTICLE yoki PROPERTY)
 		commentGroup: {
 			type: String,
 			enum: CommentGroup,
@@ -20,11 +22,13 @@ const CommentSchema = new Schema(
 			required: true,
 		},
 
+		// Izoh yozilgan obyektning ID si
 		commentRefId: {
 			type: Schema.Types.ObjectId,
 			required: true,
 		},
 
+		// Izoh qoldirgan foydalanuvchi ID si
 		memberId: {
 			type: Schema.Types.ObjectId,
 			required: true,

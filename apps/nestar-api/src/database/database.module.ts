@@ -1,16 +1,11 @@
-// ============================================================
-// database.module.ts — ma'lumotlar bazasi bilan ulanish moduli
-// ============================================================
-// Hozircha bo'sh qobiq. MongoDB'ni ulash vaqti kelganda (mongoose
-// o'rnatilgach) shu moduldagi `@Module({})` ichiga ulanish yoziladi:
-//   imports: [MongooseModule.forRoot(process.env.MONGO_URL)]
-// Shunda baza ulanishi butun ilova uchun bitta joyda boshqariladi.
 import { Module } from '@nestjs/common';
 import { InjectConnection, MongooseModule } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 
+// MongoDB ulanishini boshqaruvchi modul
 @Module({
 	imports: [
+		// Muhitga (production/development) qarab MongoDB URI ni ulash
 		MongooseModule.forRootAsync({
 			useFactory: () => ({
 				uri: process.env.NODE_ENV === 'production' ? process.env.MONGO_PROD : process.env.MONGO_DEV,
@@ -20,6 +15,7 @@ import type { Connection } from 'mongoose';
 	exports: [MongooseModule],
 })
 export class DatabaseModule {
+	// Ilova ishga tushganda baza ulanish holatini konsolga chiqarish
 	constructor(@InjectConnection() private readonly connection: Connection) {
 		if (connection.readyState === 1) {
 			console.log(`MongoDB is connected into ${process.env.NODE_ENV === 'production' ? 'production' : 'development'} db`);

@@ -1,6 +1,7 @@
-import mongoose, { Schema } from 'mongoose';
-import { NoticeCategory, NoticeStatus } from '../libs/enums/notice.enum';
+import { Schema } from 'mongoose';
+import { NoticeCategory, NoticeStatus } from '../libs/enums/notice.enum.js';
 
+// E'lonlar, FAQ va murojaatlar uchun MongoDB sxemasi
 const NoticeSchema = new Schema(
 	{
 		noticeCategory: {
@@ -24,7 +25,8 @@ const NoticeSchema = new Schema(
 			type: String,
 			required: true,
 		},
-		
+
+		// E'lonni yaratgan foydalanuvchi (Member ga bog'lanadi)
 		memberId: {
 			type: Schema.Types.ObjectId,
 			required: true,

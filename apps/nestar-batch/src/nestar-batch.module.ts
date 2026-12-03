@@ -1,13 +1,11 @@
-// ============================================================
-// nestar-batch.module.ts — BATCH ilovasining ildiz moduli
-// ============================================================
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestarBatchController } from './nestar-batch.controller.js';
 import { NestarBatchService } from './nestar-batch.service.js';
 
+// Batch ilovasining ildiz moduli
 @Module({
-	// .env faylini o'qiydi (PORT_BATCH kabi qiymatlar uchun).
+	// .env faylidagi sozlamalarni yuklash
 	imports: [ConfigModule.forRoot()],
 	controllers: [NestarBatchController],
 	providers: [NestarBatchService],

@@ -1,5 +1,6 @@
 import { registerEnumType } from '@nestjs/graphql';
 
+// E'lon / ma'lumotnoma toifalari (FAQ, shartlar, murojaat)
 export enum NoticeCategory {
 	FAQ = 'FAQ',
 	TERMS = 'TERMS',
@@ -9,6 +10,7 @@ registerEnumType(NoticeCategory, {
 	name: 'NoticeCategory',
 });
 
+// E'lon holati (kutishda, faol yoki o'chirilgan)
 export enum NoticeStatus {
 	HOLD = 'HOLD',
 	ACTIVE = 'ACTIVE',

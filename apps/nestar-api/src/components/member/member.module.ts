@@ -1,11 +1,5 @@
-// ============================================================
-// member.module.ts — "Foydalanuvchi (member)" qismi uchun modul
-// ============================================================
-// Hozircha bo'sh qobiq: ro'yxatdan o'tish, login, profil kabi funksiyalar
-// keyinchalik shu modulning ichiga qo'shiladi:
-//   providers:   [MemberService, MemberResolver]
-//   imports:     [MongooseModule.forFeature([...])]
 import { Module } from '@nestjs/common';
 
+// Foydalanuvchilar (Member) bilan bog'liq funksiyalar moduli
 @Module({})
 export class MemberModule {}

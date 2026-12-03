@@ -1,6 +1,7 @@
 import { Schema } from 'mongoose';
-import { NotificationGroup, NotificationStatus, NotificationType } from '../libs/enums/notification.enum';
+import { NotificationGroup, NotificationStatus, NotificationType } from '../libs/enums/notification.enum.js';
 
+// Foydalanuvchilarga yuboriladigan bildirishnomalar uchun MongoDB sxemasi
 const NotificationSchema = new Schema(
 	{
 		notificationType: {
@@ -30,18 +31,21 @@ const NotificationSchema = new Schema(
 			type: String,
 		},
 
+		// Bildirishnomaga sabab bo'lgan foydalanuvchi
 		authorId: {
 			type: Schema.Types.ObjectId,
 			required: true,
 			ref: 'Member',
 		},
 
+		// Bildirishnomani qabul qiluvchi foydalanuvchi
 		receiverId: {
 			type: Schema.Types.ObjectId,
 			required: true,
 			ref: 'Member',
 		},
 
+		// Tegishli mulk yoki maqola (ixtiyoriy)
 		propertyId: {
 			type: Schema.Types.ObjectId,
 			ref: 'Property',

@@ -1,20 +1,11 @@
-// ============================================================
-// nestar-batch/main.ts — BATCH ilovasining kirish nuqtasi
-// ============================================================
-// Nestar'da ikkita mustaqil ilova bor:
-//   nestar-api   — foydalanuvchi so'rovlariga javob beradi (GraphQL)
-//   nestar-batch — fonda rejali vazifalarni bajaradi (masalan, har kuni
-//                  statistikani yangilash, eski ma'lumotni tozalash)
-// Ikkalasi alohida ishga tushadi, shuning uchun portlari ham alohida.
 import { NestFactory } from '@nestjs/core';
 import { NestarBatchModule } from './nestar-batch.module.js';
 
+// Fonda ishlaydigan batch (rejali vazifalar) ilovasini ishga tushirish
 async function bootstrap() {
 	const app = await NestFactory.create(NestarBatchModule);
 
-	// PORT_BATCH .env'da yozilmagan bo'lsa, 3001 ishlatiladi.
-	// (Asl ironrabb loyihasida bu yerda 3000 turgan edi: API ham 3000 bo'lgani
-	// uchun ikkalasi birga ishga tushganda "port band" xatosi chiqardi.)
+	// .env dagi PORT_BATCH portida serverni tinglashga qo'yish (standart: 3001)
 	await app.listen(process.env.PORT_BATCH ?? 3001);
 }
 
