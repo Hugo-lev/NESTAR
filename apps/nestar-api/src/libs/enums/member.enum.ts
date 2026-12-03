@@ -1,6 +1,5 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-// Foydalanuvchi roli (oddiy mijoz, agent yoki admin)
 export enum MemberType {
 	USER = 'USER',
 	AGENT = 'AGENT',
@@ -10,7 +9,6 @@ registerEnumType(MemberType, {
 	name: 'MemberType',
 });
 
-// Foydalanuvchi akkaunt holati (faol, bloklangan yoki o'chirilgan)
 export enum MemberStatus {
 	ACTIVE = 'ACTIVE',
 	BLOCK = 'BLOCK',
@@ -20,7 +18,6 @@ registerEnumType(MemberStatus, {
 	name: 'MemberStatus',
 });
 
-// Ro'yxatdan o'tish va kirish usuli
 export enum MemberAuthType {
 	PHONE = 'PHONE',
 	EMAIL = 'EMAIL',
