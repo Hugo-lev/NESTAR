@@ -10,6 +10,15 @@ import { BoardArticleModule } from './board-article/board-article.module.js';
 
 // Loyihadagi barcha biznes komponent modullarini birlashtiruvchi modul
 @Module({
-	imports: [MemberModule, PropertyModule, AuthModule, CommentModule, LikeModule, ViewModule, FollowModule, BoardArticleModule],
+	imports: [
+		MemberModule,
+		PropertyModule,
+		AuthModule,
+		CommentModule,
+		LikeModule,
+		ViewModule,
+		FollowModule,
+		BoardArticleModule,
+	],
 })
 export class ComponentsModule {}
