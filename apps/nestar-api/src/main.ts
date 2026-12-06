@@ -12,4 +12,9 @@ async function bootstrap() {
 	await app.listen(process.env.PORT_API ?? 3000);
 }
 
-await bootstrap();
+// OLDIN: fayl darajasidagi await faqat ESM'da ishlaydi
+// await bootstrap();
+
+// KEYIN: funksiyani await'siz chaqiramiz
+// void = "qaytgan Promise'ni kutmayman" degani
+void bootstrap();

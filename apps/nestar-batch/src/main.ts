@@ -9,4 +9,4 @@ async function bootstrap() {
 	await app.listen(process.env.PORT_BATCH ?? 3001);
 }
 
-await bootstrap();
+void bootstrap();

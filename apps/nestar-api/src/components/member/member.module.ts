@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { MemberService } from './member.service.js';
-import { MemberResolver } from './member.resolver.js';
 import { MongooseModule } from '@nestjs/mongoose';
-import MemberSchema from '../../schema/Member.model.js';
+import { MemberResolver } from './member.resolver';
+import { MemberService } from './member.service';
+import MemberSchema from '../../schema/Member.model';
 
 // Foydalanuvchilar (Member) bilan bog'liq funksiyalar moduli
 @Module({

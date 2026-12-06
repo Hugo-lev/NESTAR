@@ -9,7 +9,6 @@ import { AppService } from './app.service.js';
 import { AppResolver } from './app.resolver.js';
 import { ComponentsModule } from './components/components.module.js';
 import { DatabaseModule } from './database/database.module.js';
-import { MemberResolver } from './components/member/member.resolver.js';
 
 // NestJS Observe (monitoring va loglar) modulini yaratish
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -41,6 +40,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 		DatabaseModule,
 	],
 	controllers: [AppController],
-	providers: [AppService, AppResolver, MemberResolver],
+	providers: [AppService, AppResolver],
 })
 export class AppModule {}
