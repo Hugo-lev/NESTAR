@@ -9,7 +9,6 @@ export class MemberInput {
 	@Length(3, 12)
 	@Field(() => String)
 	memberNick: string;
-
 	@IsNotEmpty()
 	@Length(5, 12)
 	@Field(() => String)

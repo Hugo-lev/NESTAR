@@ -1,39 +1,25 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { InternalServerErrorException, UsePipes, ValidationPipe } from '@nestjs/common';
 import { MemberService } from './member.service';
 import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
 import { Member } from '../../libs/dto/member/member';
 
-// Foydalanuvchi (Member) GraphQL so'rovlarini boshqaruvchi resolver
 @Resolver()
 export class MemberResolver {
+	// NestJS service ni o'zi yaratib beradi (Dependency Injection)
 	constructor(private readonly memberService: MemberService) {}
 
-	// Yangi foydalanuvchini ro'yxatdan o'tkazish
+	// Mutation - ma'lumotni o'zgartiradigan so'rov
 	@Mutation(() => Member)
-	@UsePipes(ValidationPipe)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
-		try {
-			console.log('Mutation: signup');
-			console.log('input:', input);
-			return await this.memberService.signup(input);
-		} catch (err) {
-			console.log('Error, signup:', err);
-			throw new InternalServerErrorException(err);
-		}
+		console.log('Mutation: signup');
+		console.log('input:', input);
+		return this.memberService.signup(input);
 	}
 
-	// Foydalanuvchini tizimga kiritish
 	@Mutation(() => Member)
-	@UsePipes(ValidationPipe)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
-		try {
-			console.log('Mutation: login');
-			return await this.memberService.login(input);
-		} catch (err) {
-			console.log('Error, login:', err);
-			throw new InternalServerErrorException(err);
-		}
+		console.log('Mutation: login');
+		return this.memberService.login(input);
 	}
 
 	@Mutation(() => String)
@@ -42,6 +28,7 @@ export class MemberResolver {
 		return this.memberService.updateMember();
 	}
 
+	// Query - faqat o'qiydigan so'rov
 	@Query(() => String)
 	public async getMember(): Promise<string> {
 		console.log('Query: getMember');

@@ -1,20 +1,22 @@
+// NestFactory - ilovani yaratuvchi "zavod"
 import { NestFactory } from '@nestjs/core';
-import { AppModule, ObserveInstrument } from './app.module.js';
+// loyihaning bosh moduli
+import { AppModule } from './app.module';
+// DTO dagi qoidalar (@IsNotEmpty, @Length) bo'yicha tekshiruvchi
+import { ValidationPipe } from '@nestjs/common';
+// 2-bandda yozgan interceptorimiz
+import { LoggingInterceptor } from './libs/interceptor/Logging.interceptor';
 
-// Ilovani ishga tushiruvchi asosiy funksiya
+// async - ichida await ishlatiladi
 async function bootstrap() {
-	// Observe telemetriyasi bilan NestJS ilovasini yaratish
-	const app = await NestFactory.create(AppModule, {
-		instrument: ObserveInstrument,
-	});
-
-	// .env dagi PORT_API portida serverni ishga tushirish (standart: 3000)
+	// ilovani yaratamiz va tayyor bo'lishini kutamiz
+	const app = await NestFactory.create(AppModule);
+	// BUGUN: validation hamma joyda (har funksiyaga @UsePipes shart emas)
+	app.useGlobalPipes(new ValidationPipe());
+	// BUGUN: logging hamma so'rovda
+	app.useGlobalInterceptors(new LoggingInterceptor());
+	// .env dagi PORT_API, u bo'lmasa 3000
 	await app.listen(process.env.PORT_API ?? 3000);
 }
-
-// OLDIN: fayl darajasidagi await faqat ESM'da ishlaydi
-// await bootstrap();
-
-// KEYIN: funksiyani await'siz chaqiramiz
-// void = "qaytgan Promise'ni kutmayman" degani
-void bootstrap();
+// funksiyani ishga tushiramiz
+bootstrap();

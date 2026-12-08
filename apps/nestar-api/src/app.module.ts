@@ -1,42 +1,43 @@
 import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
-import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
-import { createObserveModule } from '@nestjs/observe';
+import { ApolloDriver } from '@nestjs/apollo';
+import { AppResolver } from './app.resolver';
+import { ComponentsModule } from './components/components.module';
+import { DatabaseModule } from './database/database.module';
+// T - "istalgan kalitli obyekt" tipi (libs/types/common.ts)
+import { T } from './libs/types/common';
 
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
-import { AppResolver } from './app.resolver.js';
-import { ComponentsModule } from './components/components.module.js';
-import { DatabaseModule } from './database/database.module.js';
-
-// NestJS Observe (monitoring va loglar) modulini yaratish
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
-
-// Ilovaning asosiy (ildiz) moduli
 @Module({
 	imports: [
-		// .env faylidagi muhit o'zgaruvchilarini yuklash
+		// .env faylini o'qiydi
 		ConfigModule.forRoot(),
-
-		// Monitoring va xatolar kuzatuvi sozlamasi
-		ObserveModule.forRoot({
-			appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-			appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-			serviceId: 'nestar',
-		}),
-
-		// Apollo GraphQL serverini code-first rejimida ulash
-		GraphQLModule.forRoot<ApolloDriverConfig>({
+		GraphQLModule.forRoot({
+			// GraphQL server sifatida Apollo
 			driver: ApolloDriver,
-			graphiql: true, // Brauzerda GraphQL so'rovlarini sinash oynasi (/graphql)
-			autoSchemaFile: true, // TypeScript dekoratorlaridan sxemani avtomatik yaratish
+			// brauzerda sinash oynasi
+			playground: true,
+			uploads: false,
+			// schema kodimizdan avtomatik yasaladi
+			autoSchemaFile: true,
+			// BUGUN: global error handling
+			formatError: (error: T) => {
+				// katta xato obyektidan faqat keraklisini olamiz
+				const graphQLFormattedError = {
+					// ?. - qiymat yo'q bo'lsa, dastur qulamaydi, undefined qaytadi
+					code: error?.extensions?.code,
+					// || - birinchisi bo'sh bo'lsa, keyingisini oladi
+					message:
+						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
+				};
+				console.log('GRAPHQL GLOBAL ERR:', graphQLFormattedError);
+				// client aynan shuni ko'radi
+				return graphQLFormattedError;
+			},
 		}),
-
-		// Biznes modullar (Member, Property va h.k.)
 		ComponentsModule,
-
-		// MongoDB ma'lumotlar bazasi ulanishi
 		DatabaseModule,
 	],
 	controllers: [AppController],
