@@ -1,17 +1,15 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import * as mongoose from 'mongoose';
+import type { ObjectId } from 'mongoose';
 import { MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enum';
 
-// GraphQL'da chiquvchi tur
+// @ObjectType: GraphQL schema'da "type Member { ... }" bo'lib chiqadi
 @ObjectType()
 export class Member {
 	@Field(() => String)
-	// MongoDB beradigan takrorlanmas ID
-	_id: mongoose.ObjectId;
+	_id: ObjectId;
 
-	// enum: faqat USER, AGENT yoki ADMIN
 	@Field(() => MemberType)
-	memberType: MemberType;
+	memberType: MemberType; // USER | AGENT | ADMIN
 
 	@Field(() => MemberStatus)
 	memberStatus: MemberStatus;
@@ -25,7 +23,7 @@ export class Member {
 	@Field(() => String)
 	memberNick: string;
 
-	// @Field yo'q: parol GraphQL javobida hech qachon ko'rinmaydi.  ? = ixtiyoriy
+	// @Field YO'Q: parol hech qachon GraphQL javobida qaytmaydi
 	memberPassword?: string;
 
 	@Field(() => String, { nullable: true })
@@ -40,7 +38,6 @@ export class Member {
 	@Field(() => String, { nullable: true })
 	memberDesc?: string;
 
-	// Int: butun son; quyidagilar hisoblagichlar
 	@Field(() => Int)
 	memberProperties: number;
 
@@ -74,14 +71,17 @@ export class Member {
 	@Field(() => Int)
 	memberBlocks: number;
 
-	// o'chirilgan vaqt, o'chirilmagan bo'lsa bo'sh
 	@Field(() => Date, { nullable: true })
 	deletedAt?: Date;
 
-	// createdAt va updatedAt'ni schema'dagi timestamps: true o'zi yozadi
 	@Field(() => Date)
 	createdAt: Date;
 
 	@Field(() => Date)
 	updatedAt: Date;
+
+	// YANGI: token bazada SAQLANMAYDI (schema'da yo'q), faqat signup/login javobiga qo'shiladi.
+	// nullable: true, chunki boshqa so'rovlarda bu maydon bo'sh keladi
+	@Field(() => String, { nullable: true })
+	accessToken?: string;
 }
