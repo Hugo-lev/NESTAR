@@ -1,20 +1,24 @@
 import { Module } from '@nestjs/common';
-// HttpModule: tashqi API'larga so'rov yuborish uchun (axios). Hozircha ishlatilmaydi, keyinchalik kerak bo'ladi
 import { HttpModule } from '@nestjs/axios';
-// JwtModule: JWT token yaratish (sign) va tekshirish (verify) uchun NestJS moduli
 import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 
 @Module({
 	imports: [
 		HttpModule,
-		// JwtModule'ni sozlaymiz:
-		JwtModule.register({
-			secret: `${process.env.SECRET_TOKEN}`, // tokenni imzolaydigan maxfiy kalit (.env dan olinadi)
-			signOptions: { expiresIn: '30d' }, // token 30 kundan keyin yaroqsiz bo'ladi
+		// O'ZGARDI: register -> registerAsync + useFactory
+		// SABAB: `register({...})` fayl import qilingan zahoti ishlaydi. O'sha paytda .env hali
+		// yuklanmagan bo'lishi mumkin va SECRET_TOKEN = undefined bo'lib qoladi.
+		// `useFactory` esa funksiya. U keyinroq, modul yaratilayotganda chaqiriladi,
+		// bu vaqtga kelib process.env.SECRET_TOKEN allaqachon tayyor bo'ladi.
+		JwtModule.registerAsync({
+			useFactory: () => ({
+				secret: process.env.SECRET_TOKEN,
+				signOptions: { expiresIn: '30d' },
+			}),
 		}),
 	],
-	providers: [AuthService], // bu modul ichida AuthService yaratiladi
-	exports: [AuthService], // AuthService boshqa modullarda ham ishlatilishi uchun TASHQARIGA chiqariladi
+	providers: [AuthService],
+	exports: [AuthService],
 })
 export class AuthModule {}
