@@ -1,23 +1,31 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Member } from '../../libs/dto/member/member';
-import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
-import { Message } from '../../libs/enums/common.enum';
-import { MemberStatus } from '../../libs/enums/member.enum';
+import { Model, ObjectId } from 'mongoose';
+import { Member, Members } from '../../libs/dto/member/member';
+import { MemberUpdate } from '../../libs/dto/member/member.update';
+import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
+import { Direction, Message } from '../../libs/enums/common.enum';
+import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { AuthService } from '../auth/auth.service';
+import { T } from '../../libs/types/common';
+import { ViewService } from '../view/view.service';
+import { ViewGroup } from '../../libs/enums/view.enum';
 
 @Injectable()
 export class MemberService {
+	// Member modeli, AuthService va (9-dek) ViewService
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		private authService: AuthService,
+		private viewService: ViewService,
 	) {}
 
-	// signup va login: 6-dekabrdagi bilan bir xil (1.4 bo'limdagi izohlarni qarang)
+	// Parolni shifrlab, yangi a'zo yaratadi
 	public async signup(input: MemberInput): Promise<Member> {
 		input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		try {
+			// aggregate = ma'lumot bosqichma-bosqich o'tadigan quvur:
+			// $match (filtrlash) -> $sort (saralash) -> $facet (ikki ishni bir vaqtda)
 			const result = await this.memberModel.create(input);
 			// TODO: Authentication via TOKEN
 			result.accessToken = await this.authService.createToken(result);
@@ -28,6 +36,7 @@ export class MemberService {
 		}
 	}
 
+	// Nik va parolni tekshirib, token beradi
 	public async login(input: LoginInput): Promise<Member> {
 		const { memberNick, memberPassword } = input;
 		const response: Member | null = await this.memberModel
@@ -50,20 +59,123 @@ export class MemberService {
 		return response;
 	}
 
-	public async updateMember(): Promise<string> {
-		return 'updateMember executed!';
+	//  O'z profilini yangilash
+	public async updateMember(memberId: ObjectId, input: MemberUpdate): Promise<Member> {
+		const result: Member | null = await this.memberModel
+			// 1-argument: kimni topish. 2-argument: nimani o'zgartirish.
+			// { new: true } = yangilangan holatini qaytar
+			.findOneAndUpdate(
+				{
+					_id: memberId,
+					memberStatus: MemberStatus.ACTIVE,
+				},
+				input,
+				{ new: true },
+			)
+			.exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		// Ma'lumot o'zgargani uchun yangi token beriladi
+		result.accessToken = await this.authService.createToken(result);
+		return result;
 	}
 
-	public async getMember(): Promise<string> {
-		return 'getMember executed!';
+	// Bitta a'zoni olish va ko'rishlar sonini oshirish
+	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
+		// DELETE qilinganlar chiqmaydi: faqat ACTIVE va BLOCK ($in = shulardan biri)
+		const search: T = {
+			_id: targetId,
+			memberStatus: {
+				$in: [MemberStatus.ACTIVE, MemberStatus.BLOCK],
+			},
+		};
+		// .lean() = oddiy JS obyekt qaytaradi, shuning uchun uni o'zgartirish oson
+		const targetMember = await this.memberModel.findOne(search).lean().exec();
+		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		// Faqat tizimga kirgan odamning ko'rishi hisoblanadi
+		if (memberId) {
+			const viewInput = { memberId: memberId, viewRefId: targetId, viewGroup: ViewGroup.MEMBER };
+			const newView = await this.viewService.recordView(viewInput);
+			// Birinchi marta ko'rgan bo'lsa: $inc bazada sonni 1 ga oshiradi,
+			// ++ esa javobdagi obyektni ham yangilaydi
+			if (newView) {
+				await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
+				targetMember.memberViews++;
+			}
+			//meLiked
+			//meFolllow
+		}
+
+		return targetMember;
 	}
 
-	// YANGI: admin metodlari (hozircha "qolip", ichi keyin yoziladi)
-	public async getAllMembersByAdmin(): Promise<string> {
-		return 'getAllMembersByAdmin executed!';
+	// Agentlar ro'yxati: qidiruv, saralash, sahifalash
+	public async getAgents(memberId: ObjectId, input: AgentsInquiry): Promise<Members> {
+		const { text } = input.search;
+		// Asosiy filtr: faqat faol agentlar
+		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE };
+		// `??` = chap tomon bo'sh bo'lsa, o'ngdagi standart qiymat: eng yangilari birinchi.
+		// [...] = kalit nomi o'zgaruvchidan olinadi
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+
+		// Nik ichida qidirish. 'i' = katta-kichik harf farqsiz
+		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
+		console.log('match:', match);
+
+		const result = await this.memberModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: sort },
+				{
+					$facet: {
+						// list: kerakli sahifa. Masalan page=2, limit=5 bo'lsa, 5 tasini o'tkazib, keyingi 5 tasini oladi
+						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						// metaCounter: filtrga mos umumiy son
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		console.log('result:', result);
+		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		return result[0];
 	}
 
-	public async updateMemberByAdmin(): Promise<string> {
-		return 'updateMemberByAdmin executed!';
+	// Admin: hamma a'zolar. Filtr bo'sh obyektdan boshlanadi
+	public async getAllMembersByAdmin(input: MembersInquiry): Promise<Members> {
+		const { memberStatus, memberType, text } = input.search;
+		const match: T = {};
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+
+		// Faqat yuborilgan filtrlar qo'shiladi
+		if (memberStatus) match.memberStatus = memberStatus;
+		if (memberType) match.memberType = memberType;
+		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
+		console.log('match:', match);
+
+		const result = await this.memberModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: sort },
+				{
+					$facet: {
+						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		return result[0];
+	}
+
+	//  Admin: status cheklovisiz istalgan a'zoni _id bo'yicha yangilaydi
+	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
+		const result: Member | null = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		return result;
 	}
 }

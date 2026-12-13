@@ -2,14 +2,13 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
 import { MemberAuthType, MemberStatus, MemberType } from '../../enums/member.enum';
 
-// @ObjectType: GraphQL schema'da "type Member { ... }" bo'lib chiqadi
 @ObjectType()
 export class Member {
 	@Field(() => String)
 	_id: ObjectId;
 
 	@Field(() => MemberType)
-	memberType: MemberType; // USER | AGENT | ADMIN
+	memberType: MemberType;
 
 	@Field(() => MemberStatus)
 	memberStatus: MemberStatus;
@@ -23,7 +22,6 @@ export class Member {
 	@Field(() => String)
 	memberNick: string;
 
-	// @Field YO'Q: parol hech qachon GraphQL javobida qaytmaydi
 	memberPassword?: string;
 
 	@Field(() => String, { nullable: true })
@@ -80,8 +78,23 @@ export class Member {
 	@Field(() => Date)
 	updatedAt: Date;
 
-	// YANGI: token bazada SAQLANMAYDI (schema'da yo'q), faqat signup/login javobiga qo'shiladi.
-	// nullable: true, chunki boshqa so'rovlarda bu maydon bo'sh keladi
 	@Field(() => String, { nullable: true })
 	accessToken?: string;
+}
+
+// Ro'yxatdagi umumiy sonni saqlaydi (sahifalash uchun kerak)
+@ObjectType()
+export class TotalCounter {
+	@Field(() => Int, { nullable: true })
+	total: number;
+}
+
+// Ro'yxat javobi: shu sahifadagi a'zolar + umumiy soni
+@ObjectType()
+export class Members {
+	@Field(() => [Member])
+	list: Member[];
+
+	@Field(() => [TotalCounter], { nullable: true })
+	metaCounter: TotalCounter[];
 }

@@ -1,6 +1,8 @@
-// Loyiha bo'ylab ishlatiladigan standart xato va javob xabarlari
+// enum'ni GraphQL'ga tanitadigan funksiya
+import { registerEnumType } from '@nestjs/graphql';
+
+// Xato matnlari bir joyda turadi: har joyda qo'lda yozilmaydi
 export enum Message {
-	// Umumiy xatolar
 	SOMETHING_WENT_WRONG = 'Something went wrong!',
 	NO_DATA_FOUND = 'No data found!',
 	CREATE_FAILED = 'Create failed!',
@@ -9,9 +11,8 @@ export enum Message {
 	UPLOAD_FAILED = 'Upload failed!',
 	BAD_REQUEST = 'Bad Request',
 
-	// Foydalanuvchi va autentifikatsiya xabarlari
-	NO_MEMBER_NICK = 'No member with that member nick!',
 	USED_MEMBER_NICK_OR_PHONE = 'Already used member nick or phone!',
+	NO_MEMBER_NICK = 'No member with that member nick!',
 	BLOCKED_USER = 'You have been blocked!',
 	WRONG_PASSWORD = 'Wrong password, try again!',
 	NOT_AUTHENTICATED = 'You are not authenticated, please login first!',
@@ -21,3 +22,13 @@ export enum Message {
 	PROVIDE_ALLOWED_FORMAT = 'Please provide jpg, jpeg or png images!',
 	SELF_SUBSCRIPTION_DENIED = 'Self subscription is denied!',
 }
+
+// Saralash yo'nalishi. MongoDB'da 1 = o'sish tartibi, -1 = kamayish tartibi
+export enum Direction {
+	ASC = 1,
+	DESC = -1,
+}
+// Bu qatorsiz GraphQL `Direction` turini tanimaydi
+registerEnumType(Direction, {
+	name: 'Direction',
+});

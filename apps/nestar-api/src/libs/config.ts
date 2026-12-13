@@ -1,9 +1,13 @@
-// bson: MongoDB'ning ObjectId turi shu kutubxonada (mongoose bilan birga o'rnatiladi)
+// MongoDB ID turi
 import { ObjectId } from 'bson';
 
-// Token ichidan kelgan _id oddiy STRING bo'ladi (JWT faqat JSON saqlaydi).
-// MongoDB so'rovlari uchun esa uni ObjectId'ga aylantirish kerak.
-// Agar target string bo'lsa -> ObjectId'ga aylantiramiz, aks holda o'zini qaytaramiz
+// Agentlarni faqat shu maydonlar bo'yicha saralash mumkin
+export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
+// Admin uchun barcha a'zolarni saralash maydonlari
+export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
+
+// Matn (string) ko'rinishida kelgan ID'ni MongoDB ObjectId'ga aylantiradi.
+// Agar u allaqachon ObjectId bo'lsa, o'zini qaytaradi
 export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };

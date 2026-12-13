@@ -1,43 +1,39 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common'; // YANGI: metodga guard ulash uchun
+import { UseGuards } from '@nestjs/common';
 import { MemberService } from './member.service';
-import { AuthGuard } from '../auth/guards/auth.guard'; // YANGI
-import { AuthMember } from '../auth/decorators/authMember.decorator'; // YANGI
-import type { ObjectId } from 'mongoose'; // YANGI
-import { Roles } from '../auth/decorators/roles.decorator'; // YANGI
-import { RolesGuard } from '../auth/guards/roles.guard'; // YANGI
-import { MemberType } from '../../libs/enums/member.enum'; // YANGI: USER | AGENT | ADMIN
-import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
-import { Member } from '../../libs/dto/member/member';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { AuthMember } from '../auth/decorators/authMember.decorator';
+import type { ObjectId } from 'mongoose';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { WithoutGuard } from '../auth/guards/without.guard';
+import { MemberType } from '../../libs/enums/member.enum';
+import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
+import { Member, Members } from '../../libs/dto/member/member';
+import { MemberUpdate } from '../../libs/dto/member/member.update';
+import { shapeIntoMongoObjectId } from '../../libs/config';
 
 @Resolver()
 export class MemberResolver {
+	// NestJS service'ni o'zi yaratib beradi (dependency injection)
 	constructor(private readonly memberService: MemberService) {}
 
-	// ===== OCHIQ (token shart emas) =====
+	// Ro'yxatdan o'tish
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Mutation: signup');
 		console.log('input:', input);
-		return this.memberService.signup(input);
+		return await this.memberService.signup(input);
 	}
 
+	// Kirish
 	@Mutation(() => Member)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
-		return this.memberService.login(input);
+		return await this.memberService.login(input);
 	}
 
-	// ===== FAQAT LOGIN QILGANLAR (AuthGuard) =====
-	@UseGuards(AuthGuard) // token bo'lmasa bu metodga yetib kelmaydi
-	@Mutation(() => String)
-	// @AuthMember('_id'): token egasining faqat _id sini olib beradi
-	public async updateMember(@AuthMember('_id') memberId: ObjectId): Promise<string> {
-		console.log('Mutation: updateMember', memberId);
-		return this.memberService.updateMember();
-	}
-
-	// Test uchun yozilgan query: token ishlayaptimi yoki yo'qmi, shuni tekshiradi
+	// Test uchun: token to'g'rimi?
 	@UseGuards(AuthGuard)
 	@Query(() => String)
 	public async checkAuth(@AuthMember('memberNick') memberNick: string): Promise<string> {
@@ -46,38 +42,63 @@ export class MemberResolver {
 		return `Hi ${memberNick}`;
 	}
 
-	// ===== FAQAT USER yoki AGENT (RolesGuard) =====
-	@Roles(MemberType.USER, MemberType.AGENT) // 1) qaysi rollarga ruxsat borligini belgilaymiz
-	@UseGuards(RolesGuard) // 2) RolesGuard shu ro'yxatni tekshiradi
+	// Test uchun: faqat USER va AGENT
+	@Roles(MemberType.USER, MemberType.AGENT)
+	@UseGuards(RolesGuard)
 	@Query(() => String)
 	public async checkAuthRoles(@AuthMember() authMember: Member): Promise<string> {
 		console.log('Query: checkAuthRoles');
 		return `Hi ${authMember.memberNick}, you are ${authMember.memberType} (memberId: ${authMember._id})`;
 	}
 
-	// Hozircha ochiq
-	@Query(() => String)
-	public async getMember(): Promise<string> {
+	//  O'z profilini yangilash. Faqat kirgan foydalanuvchi
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async updateMember(
+		@Args('input') input: MemberUpdate,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: updateMember');
+		// Client yuborgan _id olib tashlanadi. ID tokendan olinadi,
+		// shunda birov boshqaning profilini o'zgartira olmaydi
+		Reflect.deleteProperty(input, '_id');
+		return await this.memberService.updateMember(memberId, input);
+	}
+
+	// [9-dek] Bitta a'zoni ko'rish. WithoutGuard: kirmagan odam ham ko'ra oladi,
+	// kirgan bo'lsa kimligi aniqlanadi
+	@UseGuards(WithoutGuard)
+	@Query(() => Member)
+	public async getMember(@Args('memberId') input: string, @AuthMember('_id') memberId: ObjectId): Promise<Member> {
 		console.log('Query: getMember');
-		return this.memberService.getMember();
+		const targetId = shapeIntoMongoObjectId(input);
+		return await this.memberService.getMember(memberId, targetId);
+	}
+
+	// [10-dek] Agentlar ro'yxati
+	@UseGuards(WithoutGuard)
+	@Query(() => Members)
+	public async getAgents(@Args('input') input: AgentsInquiry, @AuthMember('_id') memberId: ObjectId): Promise<Members> {
+		console.log('Query: getAgents');
+		return await this.memberService.getAgents(memberId, input);
 	}
 
 	/** ADMIN **/
 
-	// ===== FAQAT ADMIN =====
+	//  Faqat ADMIN: barcha a'zolar
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
-	@Mutation(() => String)
-	public async getAllMembersByAdmin(@AuthMember() authMember: Member): Promise<string> {
-		console.log('authMember.memberType:', authMember.memberType);
-		return this.memberService.getAllMembersByAdmin();
+	@Query(() => Members)
+	public async getAllMembersByAdmin(@Args('input') input: MembersInquiry): Promise<Members> {
+		return await this.memberService.getAllMembersByAdmin(input);
 	}
 
-	// Authorization: ADMIN
-	// (guard hali qo'yilmagan, keyingi darslarda qo'shiladi)
-	@Mutation(() => String)
-	public async updateMemberByAdmin(): Promise<string> {
+	//  Faqat ADMIN: istalgan a'zoni yangilash
+	@Roles(MemberType.ADMIN)
+	@UseGuards(RolesGuard)
+	@Mutation(() => Member)
+	public async updateMemberByAdmin(@Args('input') input: MemberUpdate): Promise<Member> {
 		console.log('Mutation: updateMemberByAdmin');
-		return this.memberService.updateMemberByAdmin();
+		return await this.memberService.updateMemberByAdmin(input);
 	}
 }
