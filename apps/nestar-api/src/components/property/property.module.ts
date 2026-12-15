@@ -1,5 +1,17 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import PropertySchema from '../../schema/Property.model.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { MemberModule } from '../member/member.module.js';
+import { PropertyResolver } from './property.resolver.js';
+import { PropertyService } from './property.service.js';
 
-// Ko'chmas mulk (Property) e'lonlari bilan bog'liq funksiyalar moduli
-@Module({})
+@Module({
+	imports: [
+		MongooseModule.forFeature([{ name: 'Property', schema: PropertySchema }]),
+		AuthModule,
+		MemberModule,
+	],
+	providers: [PropertyResolver, PropertyService],
+})
 export class PropertyModule {}

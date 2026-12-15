@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Member, Members } from '../../libs/dto/member/member';
@@ -7,9 +7,9 @@ import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../li
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { AuthService } from '../auth/auth.service';
-import { T } from '../../libs/types/common';
 import { ViewService } from '../view/view.service';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { StatisticModifier, T } from '../../libs/types/common';
 
 @Injectable()
 export class MemberService {
@@ -174,8 +174,27 @@ export class MemberService {
 
 	//  Admin: status cheklovisiz istalgan a'zoni _id bo'yicha yangilaydi
 	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
-		const result: Member | null = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
+		const result: Member | null = await this.memberModel
+			.findOneAndUpdate({ _id: input._id }, input, { new: true })
+			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;
+	}
+	// Member statistikasini o'zgartiruvchi universal metod.
+	// Misol: agent e'lon yaratsa -> memberProperties +1, o'chirsa -> -1
+	public async memberStatsEditor(input: StatisticModifier): Promise<Member> {
+		const { _id, targetKey, modifier } = input;
+		const member = await this.memberModel
+			.findOneAndUpdate(
+				{ _id: _id }, // qaysi member
+				{
+					// $inc — raqamni oshiradi/kamaytiradi. [targetKey] — maydon nomi dinamik.
+					$inc: { [targetKey]: modifier },
+				},
+				{ new: true }, // yangilangan hujjatni qaytar
+			)
+			.exec();
+		if (!member) throw new NotFoundException(Message.NO_DATA_FOUND);
+		return member;
 	}
 }
