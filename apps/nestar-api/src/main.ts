@@ -1,22 +1,25 @@
-// NestFactory - ilovani yaratuvchi "zavod"
 import { NestFactory } from '@nestjs/core';
-// loyihaning bosh moduli
 import { AppModule } from './app.module';
-// DTO dagi qoidalar (@IsNotEmpty, @Length) bo'yicha tekshiruvchi
 import { ValidationPipe } from '@nestjs/common';
-// 2-bandda yozgan interceptorimiz
 import { LoggingInterceptor } from './libs/interceptor/Logging.interceptor';
+import { graphqlUploadExpress } from 'graphql-upload'; // fayl qabul qiluvchi middleware
+import * as express from 'express'; // static papka ochish uchun
 
-// async - ichida await ishlatiladi
 async function bootstrap() {
-	// ilovani yaratamiz va tayyor bo'lishini kutamiz
 	const app = await NestFactory.create(AppModule);
-	// BUGUN: validation hamma joyda (har funksiyaga @UsePipes shart emas)
 	app.useGlobalPipes(new ValidationPipe());
-	// BUGUN: logging hamma so'rovda
 	app.useGlobalInterceptors(new LoggingInterceptor());
-	// .env dagi PORT_API, u bo'lmasa 3000
+
+	// CORS: boshqa domendagi frontend (masalan localhost:3000) serverga murojaat qila olsin
+	app.enableCors({ origin: true, credentials: true });
+
+	// Fayl yuklashni yoqamiz: bitta fayl max 15 MB, bir so'rovda max 10 ta fayl
+	app.use(graphqlUploadExpress({ maxFileSize: 15000000, maxFiles: 10 }));
+
+	// /uploads manzilini ochiq qilamiz, shunda brauzerda rasm ko'rinadi:
+	// http://localhost:3007/uploads/member/rasm.jpg
+	app.use('/uploads', express.static('./uploads'));
+
 	await app.listen(process.env.PORT_API ?? 3000);
 }
-// funksiyani ishga tushiramiz
 bootstrap();
