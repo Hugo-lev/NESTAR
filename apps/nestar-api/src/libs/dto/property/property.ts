@@ -1,8 +1,9 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
-import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
+import { Member, TotalCounter } from '../member/member.js';
+import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum.js';
 
-@ObjectType() // GraphQL'da "type" (chiqish) ekanini bildiradi
+@ObjectType()
 export class Property {
 	@Field(() => String)
 	_id: ObjectId;
@@ -59,7 +60,7 @@ export class Property {
 	propertyRent: boolean;
 
 	@Field(() => String)
-	memberId: ObjectId; // e'lon egasi
+	memberId: ObjectId;
 
 	@Field(() => Date, { nullable: true })
 	soldAt?: Date;
@@ -75,4 +76,21 @@ export class Property {
 
 	@Field(() => Date)
 	updatedAt: Date;
+
+	/** from aggregation */
+	// Uy egasi haqida ma'lumot. Bazada saqlanmaydi, so'rov paytida qo'shiladi.
+	// nullable: true = bo'sh bo'lishi mumkin
+	@Field(() => Member, { nullable: true })
+	memberData?: Member;
+}
+
+// Ro'yxat qaytaradigan javob: list = shu sahifadagi uylar,
+// metaCounter = shartga mos jami uylar soni (frontendda sahifalash uchun)
+@ObjectType()
+export class Properties {
+	@Field(() => [Property])
+	list: Property[];
+
+	@Field(() => [TotalCounter], { nullable: true })
+	metaCounter: TotalCounter[];
 }

@@ -2,23 +2,41 @@ import { ObjectId } from 'bson';
 
 export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
+// Qidiruvda tanlash mumkin bo'lgan qo'shimcha shartlar: ayirboshlash va ijara
+export const availableOptions = ['propertyBarter', 'propertyRent'];
+// Uylarni qaysi maydon bo'yicha saralash mumkin. Ro'yxatda yo'q nom kelsa, rad etiladi
+export const availablePropertySorts = [
+	'createdAt',
+	'updatedAt',
+	'propertyLikes',
+	'propertyViews',
+	'propertyRank',
+	'propertyPrice',
+];
 
-/** IMAGE CONFIGURATION **/
-import { v4 as uuidv4 } from 'uuid'; // uuid paketidan v4 (tasodifiy) funksiyasini olamiz
-import * as path from 'path'; // Node.js ning o'zida bor: fayl yo'llari bilan ishlash uchun
-
-// Faqat shu formatdagi fayllarga ruxsat beramiz (png, jpg, jpeg).
-// pdf, exe kabi narsalarni yuklashga yo'l qo'ymaymiz — bu xavfsizlik uchun.
-export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
-
-// Fayl nomini noyob qilib beradi.
-// Misol: "mening rasmim.jpg"  ->  "3f2b8c1e-....-9a7d.jpg"
-export const getSerialForImage = (filename: string) => {
-	const ext = path.parse(filename).ext; // fayl kengaytmasi: ".jpg"
-	return uuidv4() + ext; // tasodifiy nom + kengaytma
+// $lookup = ikki collectionni birlashtirish (SQL dagi JOIN).
+// Har bir uyning memberId si bo'yicha members dan egasini topib, memberData ga qo'yadi.
+// from: qayerdan, localField: uydagi maydon, foreignField: memberdagi maydon, as: natija nomi.
+// Diqqat: natija doim MASSIV bo'ladi, keyin $unwind bilan obyektga aylantiramiz.
+export const lookupMember = {
+	$lookup: {
+		from: 'members',
+		localField: 'memberId',
+		foreignField: '_id',
+		as: 'memberData',
+	},
 };
 
-// String bo'lib kelgan id ni Mongo ObjectId ga aylantiradi
+/** IMAGE CONFIGURATION **/
+import { v4 as uuidv4 } from 'uuid';
+import * as path from 'path';
+
+export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
+export const getSerialForImage = (filename: string) => {
+	const ext = path.parse(filename).ext;
+	return uuidv4() + ext;
+};
+
 export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };

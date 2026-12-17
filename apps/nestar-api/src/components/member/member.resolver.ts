@@ -1,21 +1,24 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
-import { MemberService } from './member.service';
-import { AuthGuard } from '../auth/guards/auth.guard';
-import { AuthMember } from '../auth/decorators/authMember.decorator';
+import { BadRequestException, UseGuards } from '@nestjs/common';
+import { MemberService } from './member.service.js';
+import { AuthGuard } from '../auth/guards/auth.guard.js';
+import { AuthMember } from '../auth/decorators/authMember.decorator.js';
 import type { ObjectId } from 'mongoose';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { WithoutGuard } from '../auth/guards/without.guard';
-import { MemberType } from '../../libs/enums/member.enum';
-import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
-import { Member, Members } from '../../libs/dto/member/member';
-import { MemberUpdate } from '../../libs/dto/member/member.update';
-import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
-import { Message } from '../../libs/enums/common.enum';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { WithoutGuard } from '../auth/guards/without.guard.js';
+import { MemberType } from '../../libs/enums/member.enum.js';
+import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input.js';
+import { Member, Members } from '../../libs/dto/member/member.js';
+import { MemberUpdate } from '../../libs/dto/member/member.update.js';
+import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config.js';
+import { Message } from '../../libs/enums/common.enum.js';
 import { GraphQLUpload, type FileUpload } from 'graphql-upload';
 import { createWriteStream, mkdirSync } from 'fs';
+import { pipeline } from 'node:stream/promises';
 import * as path from 'path';
+
+const validUploadTargets = ['member', 'property'];
 
 @Resolver()
 export class MemberResolver {
@@ -76,78 +79,73 @@ export class MemberResolver {
 		return await this.memberService.getAgents(memberId, input);
 	}
 
-	/** UPLOADER **/
-
-	@UseGuards(AuthGuard)
-	@Mutation(() => String)
+	/** ===== BITTA RASM YUKLASH ===== */
+	@UseGuards(AuthGuard) // Faqat tokeni tekshirilgan foydalanuvchi rasm yuklay oladi.
+	@Mutation(() => String) // Yuklangan faylning saqlash yo'lini qaytaradi.
 	public async imageUploader(
+		// GraphQL faylidan oqim, asl nom va MIME turini olamiz.
 		@Args({ name: 'file', type: () => GraphQLUpload })
 		{ createReadStream, filename, mimetype }: FileUpload,
+		// Fayl saqlanadigan papka nomi, masalan: member yoki property.
 		@Args('target') target: string,
 	): Promise<string> {
-		console.log('Mutation: imageUploader');
+		if (!validUploadTargets.includes(target)) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+		// Fayl nomi bo'lmasa, yuklashni davom ettirmaymiz.
+		if (!filename) throw new BadRequestException(Message.UPLOAD_FAILED);
 
-		if (!filename) throw new Error(Message.UPLOAD_FAILED);
+		// Faqat ruxsat berilgan rasm formatlarini qabul qilamiz.
 		const validMime = validMimeTypes.includes(mimetype);
-		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
+		if (!validMime) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
 
+		// Takrorlanmas fayl nomini yasab, target papkasidagi manzilni tuzamiz.
 		const imageName = getSerialForImage(filename);
 		const url = `uploads/${target}/${imageName}`;
+		// Papka bo'lmasa, ichma-ich papkalari bilan yaratamiz.
 		mkdirSync(path.dirname(url), { recursive: true });
-		const stream = createReadStream();
 
-		const result = await new Promise((resolve, reject) => {
-			stream
-				.pipe(createWriteStream(url))
-				.on('finish', () => resolve(true))
-				.on('error', () => reject(false));
-		});
-		if (!result) throw new Error(Message.UPLOAD_FAILED);
+		// Faylni xotiraga to'liq yuklamay, oqim orqali o'qiymiz.
+		// Manba yoki disk oqimidagi xatolarni ushlab, yuklash tugashini kutamiz.
+		try {
+			await pipeline(createReadStream(), createWriteStream(url));
+		} catch {
+			throw new BadRequestException(Message.UPLOAD_FAILED);
+		}
 
+		// Frontend olgan yo'lni e'lon ma'lumotiga saqlashi mumkin.
 		return url;
 	}
 
-	@UseGuards(AuthGuard)
-	@Mutation(() => [String])
+	/** ===== BIR NECHTA RASM YUKLASH (PROPERTY UCHUN) ===== */
+	@UseGuards(AuthGuard) // Har bir yuklashdan oldin foydalanuvchi tokenini tekshiramiz.
+	@Mutation(() => [String]) // Yuklangan rasmlarning yo'llarini ro'yxat qilib qaytaradi.
 	public async imagesUploader(
+		// GraphQL har bir faylni alohida Promise sifatida uzatadi.
 		@Args('files', { type: () => [GraphQLUpload] })
 		files: Promise<FileUpload>[],
+		// Barcha fayllar shu nomdagi papkaga saqlanadi.
 		@Args('target') target: string,
 	): Promise<string[]> {
-		console.log('Mutation: imagesUploader');
-
-		const uploadedImages: string[] = [];
-		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<void> => {
-			try {
+		if (!validUploadTargets.includes(target)) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+		return await Promise.all(
+			files.map(async (img: Promise<FileUpload>): Promise<string> => {
 				const { filename, mimetype, createReadStream } = await img;
-
-				const validMime = validMimeTypes.includes(mimetype);
-				if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
+				if (!validMimeTypes.includes(mimetype)) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
 
 				const imageName = getSerialForImage(filename);
 				const url = `uploads/${target}/${imageName}`;
 				mkdirSync(path.dirname(url), { recursive: true });
-				const stream = createReadStream();
 
-				const result = await new Promise((resolve, reject) => {
-					stream
-						.pipe(createWriteStream(url))
-						.on('finish', () => resolve(true))
-						.on('error', () => reject(false));
-				});
-				if (!result) throw new Error(Message.UPLOAD_FAILED);
-
-				uploadedImages[index] = url;
-			} catch (err) {
-				console.log('Error, file missing!', err);
-			}
-		});
-
-		await Promise.all(promisedList);
-		return uploadedImages;
+				try {
+					await pipeline(createReadStream(), createWriteStream(url));
+				} catch {
+					throw new BadRequestException(Message.UPLOAD_FAILED);
+				}
+				return url;
+			}),
+		);
 	}
 
-	/** ADMIN **/
+	/** Quyidagi so'rov va o'zgarishlar faqat administrator uchun ruxsat etilgan. */
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
