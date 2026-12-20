@@ -40,3 +40,6 @@ export const getSerialForImage = (filename: string) => {
 export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };
+// Maqolalarni qaysi maydon bo'yicha saralash mumkinligi.
+// Foydalanuvchi faqat shu ro'yxatdagi nomni yubora oladi (xavfsizlik uchun).
+export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
