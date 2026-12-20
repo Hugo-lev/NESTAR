@@ -15,5 +15,6 @@ import { PropertyService } from './property.service.js';
 		ViewModule,
 	],
 	providers: [PropertyResolver, PropertyService],
+	exports: [PropertyService],
 })
 export class PropertyModule {}

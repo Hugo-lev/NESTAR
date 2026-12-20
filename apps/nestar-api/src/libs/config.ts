@@ -43,3 +43,5 @@ export const shapeIntoMongoObjectId = (target: any) => {
 // Maqolalarni qaysi maydon bo'yicha saralash mumkinligi.
 // Foydalanuvchi faqat shu ro'yxatdagi nomni yubora oladi (xavfsizlik uchun).
 export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
+
+export const availableCommentSorts = ['createdAt', 'updatedAt'];
