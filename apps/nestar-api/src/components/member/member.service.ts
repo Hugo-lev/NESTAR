@@ -13,12 +13,14 @@ import { StatisticModifier, T } from '../../libs/types/common.js';
 import { LikeInput } from '../../libs/dto/like/like.input.js';
 import { LikeGroup } from '../../libs/enums/like.enum.js';
 import { LikeService } from '../like/like.service.js';
+import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow.js';
 
 @Injectable()
 export class MemberService {
 	// A'zolar modeli, autentifikatsiya va ko'rishlar bilan ishlovchi servislar.
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private authService: AuthService,
 		private viewService: ViewService,
 		private likeService: LikeService,
@@ -92,6 +94,7 @@ export class MemberService {
 		targetMember.meLiked = memberId
 			? await this.likeService.checkLikeExistence({ memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER })
 			: [];
+		targetMember.meFollowed = memberId ? await this.checkSubscription(memberId, targetId) : [];
 
 		// Mehmonning ko'rishi emas, faqat tizimga kirgan a'zoning ko'rishi hisoblanadi.
 		if (memberId) {
@@ -209,5 +212,10 @@ export class MemberService {
 			.exec();
 		if (!member) throw new NotFoundException(Message.NO_DATA_FOUND);
 		return member;
+	}
+
+	public async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
+		const exists = await this.followModel.exists({ followerId, followingId }).exec();
+		return exists ? [{ followerId, followingId, myFollowing: true }] : [];
 	}
 }

@@ -6,10 +6,19 @@ import MemberSchema from '../../schema/Member.model.js';
 import { AuthModule } from '../auth/auth.module';
 import { ViewModule } from '../view/view.module';
 import { LikeModule } from '../like/like.module.js';
+import FollowSchema from '../../schema/Follow.model.js';
 
 @Module({
 	// Profil servisiga ko'rish va layk xizmatlarini taqdim etadi.
-	imports: [MongooseModule.forFeature([{ name: 'Member', schema: MemberSchema }]), AuthModule, ViewModule, LikeModule],
+	imports: [
+		MongooseModule.forFeature([
+			{ name: 'Member', schema: MemberSchema },
+			{ name: 'Follow', schema: FollowSchema },
+		]),
+		AuthModule,
+		ViewModule,
+		LikeModule,
+	],
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],
 })
