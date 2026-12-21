@@ -17,6 +17,9 @@ import type { StatisticModifier, T } from '../../libs/types/common.js';
 import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config.js';
 import { MemberService } from '../member/member.service.js';
 import { ViewService } from '../view/view.service.js';
+import { LikeService } from '../like/like.service.js';
+import { LikeInput } from '../../libs/dto/like/like.input.js';
+import { LikeGroup } from '../../libs/enums/like.enum.js';
 
 // @Injectable: NestJS bu klassni o'zi yaratib, kerakli joyga beradi
 @Injectable()
@@ -26,6 +29,7 @@ export class PropertyService {
 		private readonly memberService: MemberService,
 		// Ko'rishlar sonini hisoblash uchun yangi qo'shildi
 		private readonly viewService: ViewService,
+		private likeService: LikeService,
 	) {}
 
 	// Uy yaratish (oldingi komitdan): saqlaydi va agentning uylar sonini +1 qiladi
@@ -104,7 +108,8 @@ export class PropertyService {
 				// Bazada oshdi, javobda ham yangi son ko'rinishi uchun bu yerda ham oshiramiz
 				targetProperty.propertyViews++;
 			}
-			// TODO: Set meLiked
+			const likeInput = { memberId: memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
+			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
 
 		// Uy egasini qo'shamiz. null = egasi uchun ko'rish hisoblanmasin
@@ -232,6 +237,24 @@ export class PropertyService {
 			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		return result;
+	}
+	public async likeTargetProperty(memberId: ObjectId, likeRefId: ObjectId): Promise<Property> {
+		const target = await this.propertyModel
+			.findOne({ _id: likeRefId, propertyStatus: PropertyStatus.ACTIVE })
+			.exec();
+		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		const input: LikeInput = {
+			memberId: memberId,
+			likeRefId: likeRefId,
+			likeGroup: LikeGroup.PROPERTY,
+		};
+
+		const modifier: number = await this.likeService.toggleLike(input);
+		const result = await this.propertyStatsEditor({ _id: likeRefId, targetKey: 'propertyLikes', modifier: modifier });
+
+		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
 		return result;
 	}
 

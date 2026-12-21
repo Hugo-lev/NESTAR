@@ -6,6 +6,7 @@ import { MemberModule } from '../member/member.module.js';
 import { ViewModule } from '../view/view.module.js';
 import { PropertyResolver } from './property.resolver.js';
 import { PropertyService } from './property.service.js';
+import { LikeModule } from '../like/like.module.js';
 
 @Module({
 	imports: [
@@ -13,6 +14,7 @@ import { PropertyService } from './property.service.js';
 		AuthModule,
 		MemberModule,
 		ViewModule,
+		LikeModule,
 	],
 	providers: [PropertyResolver, PropertyService],
 	exports: [PropertyService],

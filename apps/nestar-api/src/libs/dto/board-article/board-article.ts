@@ -1,7 +1,8 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { BoardArticleCategory, BoardArticleStatus } from '../../enums/board-article.enum';
 import type { ObjectId } from 'mongoose';
-import { Member, TotalCounter } from '../member/member';
+import { Member, TotalCounter } from '../member/member.js';
+import { MeLiked } from '../like/like.js';
 
 // Bitta maqolaning javobdagi ko'rinishi
 @ObjectType()
@@ -47,6 +48,8 @@ export class BoardArticle {
 	// $lookup orqali qo'shib beriladigan maqola egasi ma'lumoti
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
+	@Field(() => [MeLiked], { nullable: true })
+	meLiked?: MeLiked[];
 }
 
 // Ro'yxat javobi: maqolalar + jami son

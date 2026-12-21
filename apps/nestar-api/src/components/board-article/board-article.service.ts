@@ -15,6 +15,9 @@ import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
 import { MemberService } from '../member/member.service';
 import { ViewService } from '../view/view.service';
+import { LikeService } from '../like/like.service.js';
+import { LikeInput } from '../../libs/dto/like/like.input.js';
+import { LikeGroup } from '../../libs/enums/like.enum.js';
 
 @Injectable()
 export class BoardArticleService {
@@ -23,6 +26,7 @@ export class BoardArticleService {
 		@InjectModel('BoardArticle') private readonly boardArticleModel: Model<BoardArticle>,
 		private readonly memberService: MemberService, // a'zo statistikasini yangilash uchun
 		private readonly viewService: ViewService, // ko'rishlarni yozib borish uchun
+		private readonly likeService: LikeService,
 	) {}
 
 	// ---------- MAQOLA YARATISH ----------
@@ -56,6 +60,9 @@ export class BoardArticleService {
 		const foundBoardArticle = await this.boardArticleModel.findOne(search).lean().exec();
 		if (!foundBoardArticle) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		const targetBoardArticle: BoardArticle = foundBoardArticle;
+		targetBoardArticle.meLiked = memberId
+			? await this.likeService.checkLikeExistence({ memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE })
+			: [];
 
 		// Agar foydalanuvchi tizimga kirgan bo'lsa — ko'rishni hisoblaymiz
 		if (memberId) {
@@ -68,7 +75,6 @@ export class BoardArticleService {
 				targetBoardArticle.articleViews++; // javobda ham yangilangan son ko'rinsin
 			}
 
-			// meLiked (keyingi commitlarda yoziladi)
 		}
 
 		// maqola egasining ma'lumotini qo'shib beramiz
@@ -138,6 +144,28 @@ export class BoardArticleService {
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
+	}
+	public async likeTargetBoardArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
+		const target = await this.boardArticleModel
+			.findOne({ _id: likeRefId, articleStatus: BoardArticleStatus.ACTIVE })
+			.exec();
+		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		const input: LikeInput = {
+			memberId: memberId,
+			likeRefId: likeRefId,
+			likeGroup: LikeGroup.ARTICLE,
+		};
+
+		const modifier: number = await this.likeService.toggleLike(input);
+		const result = await this.boardArticleStatsEditor({
+			_id: likeRefId,
+			targetKey: 'articleLikes',
+			modifier: modifier,
+		});
+
+		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
+		return result;
 	}
 
 	// ================= ADMIN =================

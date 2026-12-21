@@ -6,6 +6,7 @@ import BoardArticleSchema from '../../schema/BoardArticle.model.js';
 import { AuthModule } from '../auth/auth.module';
 import { MemberModule } from '../member/member.module';
 import { ViewModule } from '../view/view.module';
+import { LikeModule } from '../like/like.module.js';
 
 @Module({
 	imports: [
@@ -19,6 +20,7 @@ import { ViewModule } from '../view/view.module';
 		AuthModule, // guardlar uchun
 		MemberModule, // MemberService ishlatilgani uchun
 		ViewModule, // ViewService ishlatilgani uchun
+		LikeModule,
 	],
 	providers: [BoardArticleResolver, BoardArticleService],
 	// Service ni EXPORT qilamiz — CommentModule uni ishlata olishi uchun

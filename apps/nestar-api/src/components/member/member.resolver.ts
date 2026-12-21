@@ -144,7 +144,18 @@ export class MemberResolver {
 			}),
 		);
 	}
-
+	// Laykni faqat tizimga kirgan foydalanuvchi o'zgartira oladi.
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async likeTargetMember(
+		@Args('memberId') input: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: likeTargetMember');
+		// GraphQL ID matnini MongoDB ishlatadigan ObjectId turiga o'tkazadi.
+		const likeRefId = shapeIntoMongoObjectId(input);
+		return await this.memberService.likeTargetMember(memberId, likeRefId);
+	}
 	/** Quyidagi so'rov va o'zgarishlar faqat administrator uchun ruxsat etilgan. */
 
 	@Roles(MemberType.ADMIN)

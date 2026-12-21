@@ -2,6 +2,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
 import { Member, TotalCounter } from '../member/member.js';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum.js';
+import { MeLiked } from '../like/like.js';
 
 @ObjectType()
 export class Property {
@@ -82,6 +83,8 @@ export class Property {
 	// nullable: true = bo'sh bo'lishi mumkin
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
+	@Field(() => [MeLiked], { nullable: true })
+	meLiked?: MeLiked[];
 }
 
 // Ro'yxat qaytaradigan javob: list = shu sahifadagi uylar,
