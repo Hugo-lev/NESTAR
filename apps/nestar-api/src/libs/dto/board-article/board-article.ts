@@ -48,6 +48,7 @@ export class BoardArticle {
 	// $lookup orqali qo'shib beriladigan maqola egasi ma'lumoti
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
+	// Loginli so'rovchining maqolaga layk qo'ygan-qo'ymaganini bildiradi.
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 }

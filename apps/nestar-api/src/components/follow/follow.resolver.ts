@@ -11,8 +11,10 @@ import { shapeIntoMongoObjectId } from '../../libs/config.js';
 
 @Resolver()
 export class FollowResolver {
+	// GraphQL endpointlari follow amallarini FollowService'ga uzatadi.
 	constructor(private readonly followService: FollowService) {}
 
+	// Kirgan a'zo berilgan ID dagi faol a'zoga obuna bo'ladi.
 	@UseGuards(AuthGuard)
 	@Mutation(() => Follower)
 	public async subscribe(
@@ -22,6 +24,7 @@ export class FollowResolver {
 		return this.followService.subscribe(followerId, shapeIntoMongoObjectId(input));
 	}
 
+	// Kirgan a'zo berilgan a'zoga obunasini bekor qiladi.
 	@UseGuards(AuthGuard)
 	@Mutation(() => Follower)
 	public async unsubscribe(
@@ -31,17 +34,27 @@ export class FollowResolver {
 		return this.followService.unsubscribe(followerId, shapeIntoMongoObjectId(input));
 	}
 
+	// Berilgan followerId bo'yicha a'zo kuzatayotgan profillarni sahifalab qaytaradi.
 	@UseGuards(WithoutGuard)
 	@Query(() => Followings)
-	public async getMemberFollowings(@Args('input') input: FollowInquiry): Promise<Followings> {
+	public async getMemberFollowings(
+		@Args('input') input: FollowInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Followings> {
+		// GraphQL ID matn sifatida keladi; Mongoose qidiruvi uchun ObjectId ga aylantiriladi.
 		if (input.search?.followerId) input.search.followerId = shapeIntoMongoObjectId(input.search.followerId);
-		return this.followService.getMemberFollowings(input);
+		return this.followService.getMemberFollowings(memberId, input);
 	}
 
+	// Berilgan followingId bo'yicha shu profilga obuna bo'lgan a'zolarni qaytaradi.
 	@UseGuards(WithoutGuard)
 	@Query(() => Followers)
-	public async getMemberFollowers(@Args('input') input: FollowInquiry): Promise<Followers> {
+	public async getMemberFollowers(
+		@Args('input') input: FollowInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Followers> {
+		// Qidiruv shartidagi followingId ni MongoDB ID turiga o'tkazadi.
 		if (input.search?.followingId) input.search.followingId = shapeIntoMongoObjectId(input.search.followingId);
-		return this.followService.getMemberFollowers(input);
+		return this.followService.getMemberFollowers(memberId, input);
 	}
 }

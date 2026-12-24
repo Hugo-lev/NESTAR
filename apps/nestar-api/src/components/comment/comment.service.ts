@@ -5,7 +5,7 @@ import { Comment, Comments } from '../../libs/dto/comment/comment';
 import { CommentInput, CommentsInquiry } from '../../libs/dto/comment/comment.input';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { T } from '../../libs/types/common';
-import { lookupMember } from '../../libs/config';
+import { lookupAuthMemberLiked, lookupMember } from '../../libs/config';
 import { CommentGroup, CommentStatus } from '../../libs/enums/comment.enum';
 import { CommentUpdate } from '../../libs/dto/comment/comment.update';
 import { MemberService } from '../member/member.service';
@@ -96,7 +96,7 @@ export class CommentService {
 					list: [
 						{ $skip: (input.page - 1) * input.limit },
 						{ $limit: input.limit },
-						// meLiked (keyingi commitlarda)
+						lookupAuthMemberLiked(memberId),
 						lookupMember, // komment muallifi ma'lumoti
 						{ $unwind: '$memberData' },
 					],

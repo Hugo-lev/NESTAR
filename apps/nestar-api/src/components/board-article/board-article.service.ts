@@ -9,7 +9,7 @@ import {
 } from '../../libs/dto/board-article/board-article.input';
 import { BoardArticleUpdate } from '../../libs/dto/board-article/board-article.update';
 import { Direction, Message } from '../../libs/enums/common.enum';
-import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import { BoardArticleStatus } from '../../libs/enums/board-article.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
@@ -60,6 +60,7 @@ export class BoardArticleService {
 		const foundBoardArticle = await this.boardArticleModel.findOne(search).lean().exec();
 		if (!foundBoardArticle) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		const targetBoardArticle: BoardArticle = foundBoardArticle;
+		// Login bo'lmagan so'rovchida meLiked bo'sh; loginli bo'lsa maqola layki tekshiriladi.
 		targetBoardArticle.meLiked = memberId
 			? await this.likeService.checkLikeExistence({ memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE })
 			: [];
@@ -132,7 +133,8 @@ export class BoardArticleService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit }, // oldingi sahifalarni o'tkazib yubor
 							{ $limit: input.limit }, // shu sahifa uchun kerakli son
-							// meLiked (keyingi commitlarda)
+							lookupAuthMemberLiked(memberId),
+							// Maqola egasining profil ma'lumotini ro'yxat elementiga qo'shadi.
 							lookupMember, // egasining ma'lumotini members kolleksiyasidan ol
 							{ $unwind: '$memberData' }, // massivni oddiy obyektga aylantir
 						],
@@ -146,6 +148,7 @@ export class BoardArticleService {
 		return result[0];
 	}
 	public async likeTargetBoardArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
+		// O'chirilgan maqolaga layk qo'yilmasligi uchun maqola faol holatda ekanini tekshiramiz.
 		const target = await this.boardArticleModel
 			.findOne({ _id: likeRefId, articleStatus: BoardArticleStatus.ACTIVE })
 			.exec();
@@ -157,6 +160,7 @@ export class BoardArticleService {
 			likeGroup: LikeGroup.ARTICLE,
 		};
 
+		// Toggle natijasi maqola layklari hisoblagichiga qo'llanadi.
 		const modifier: number = await this.likeService.toggleLike(input);
 		const result = await this.boardArticleStatsEditor({
 			_id: likeRefId,

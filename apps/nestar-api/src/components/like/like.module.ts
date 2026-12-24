@@ -5,7 +5,7 @@ import LikeSchema from '../../schema/Like.model.js';
 
 @Module({
 	imports: [
-		// Like modelini ro'yxatdan o'tkazib, LikeService uchun Mongoose injeksiyasini yoqadi.
+		// Like kolleksiyasi modelini ro'yxatdan o'tkazadi; LikeService shu token orqali modelni oladi.
 		MongooseModule.forFeature([
 			{
 				name: 'Like',
@@ -13,9 +13,10 @@ import LikeSchema from '../../schema/Like.model.js';
 			},
 		]),
 	],
+	// Laykni saqlash va tekshirish qoidalarini bajaruvchi provider.
 	providers: [LikeService],
 
-	// LikeModule import qilgan feature modullar LikeService'ni ham ishlatishi mumkin.
+	// Member, Property va BoardArticle modullari LikeModule'ni import qilib LikeService'dan foydalanadi.
 	exports: [LikeService],
 })
 export class LikeModule {}

@@ -1,10 +1,11 @@
 import { ObjectId } from 'bson';
+import { v4 as uuidv4 } from 'uuid';
+import * as path from 'path';
+import type { T } from './types/common.js';
 
 export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
-// Qidiruvda tanlash mumkin bo'lgan qo'shimcha shartlar: ayirboshlash va ijara
 export const availableOptions = ['propertyBarter', 'propertyRent'];
-// Uylarni qaysi maydon bo'yicha saralash mumkin. Ro'yxatda yo'q nom kelsa, rad etiladi
 export const availablePropertySorts = [
 	'createdAt',
 	'updatedAt',
@@ -13,11 +14,9 @@ export const availablePropertySorts = [
 	'propertyRank',
 	'propertyPrice',
 ];
+export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
+export const availableCommentSorts = ['createdAt', 'updatedAt'];
 
-// $lookup = ikki collectionni birlashtirish (SQL dagi JOIN).
-// Har bir uyning memberId si bo'yicha members dan egasini topib, memberData ga qo'yadi.
-// from: qayerdan, localField: uydagi maydon, foreignField: memberdagi maydon, as: natija nomi.
-// Diqqat: natija doim MASSIV bo'ladi, keyin $unwind bilan obyektga aylantiramiz.
 export const lookupMember = {
 	$lookup: {
 		from: 'members',
@@ -27,10 +26,101 @@ export const lookupMember = {
 	},
 };
 
-/** IMAGE CONFIGURATION **/
-import { v4 as uuidv4 } from 'uuid';
-import * as path from 'path';
+export const lookupFollowingData = {
+	$lookup: { from: 'members', localField: 'followingId', foreignField: '_id', as: 'followingData' },
+};
 
+export const lookupFollowerData = {
+	$lookup: { from: 'members', localField: 'followerId', foreignField: '_id', as: 'followerData' },
+};
+
+export const lookupAuthMemberLiked = (memberId: T, targetRefId: string = '$_id') => {
+	return {
+		$lookup: {
+			from: 'likes',
+			let: {
+				localLikeRefId: targetRefId,
+				localMemberId: memberId,
+				localMyFavorite: true,
+			},
+			pipeline: [
+				{
+					$match: {
+						$expr: {
+							$and: [{ $eq: ['$likeRefId', '$$localLikeRefId'] }, { $eq: ['$memberId', '$$localMemberId'] }],
+						},
+					},
+				},
+				{
+					$project: {
+						_id: 0,
+						memberId: 1,
+						likeRefId: 1,
+						myFavorite: '$$localMyFavorite',
+					},
+				},
+			],
+			as: 'meLiked',
+		},
+	};
+};
+
+interface LookupAuthMemberFollowed {
+	followerId: T;
+	followingId: string;
+}
+
+export const lookupAuthMemberFollowed = (input: LookupAuthMemberFollowed) => {
+	const { followerId, followingId } = input;
+	return {
+		$lookup: {
+			from: 'follows',
+			let: {
+				localFollowerId: followerId,
+				localFollowingId: followingId,
+				localMyFavorite: true,
+			},
+			pipeline: [
+				{
+					$match: {
+						$expr: {
+							$and: [{ $eq: ['$followerId', '$$localFollowerId'] }, { $eq: ['$followingId', '$$localFollowingId'] }],
+						},
+					},
+				},
+				{
+					$project: {
+						_id: 0,
+						followerId: 1,
+						followingId: 1,
+						myFollowing: '$$localMyFavorite',
+					},
+				},
+			],
+			as: 'meFollowed',
+		},
+	};
+};
+
+export const lookupFavorite = {
+	$lookup: {
+		from: 'members',
+		localField: 'favoriteProperty.memberId',
+		foreignField: '_id',
+		as: 'favoriteProperty.memberData',
+	},
+};
+
+export const lookupVisit = {
+	$lookup: {
+		from: 'members',
+		localField: 'visitedProperty.memberId',
+		foreignField: '_id',
+		as: 'visitedProperty.memberData',
+	},
+};
+
+/** IMAGE CONFIGURATION **/
 export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
 export const getSerialForImage = (filename: string) => {
 	const ext = path.parse(filename).ext;
@@ -39,17 +129,4 @@ export const getSerialForImage = (filename: string) => {
 
 export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;
-};
-// Maqolalarni qaysi maydon bo'yicha saralash mumkinligi.
-// Foydalanuvchi faqat shu ro'yxatdagi nomni yubora oladi (xavfsizlik uchun).
-export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
-
-export const availableCommentSorts = ['createdAt', 'updatedAt'];
-
-export const lookupFollowingData = {
-	$lookup: { from: 'members', localField: 'followingId', foreignField: '_id', as: 'followingData' },
-};
-
-export const lookupFollowerData = {
-	$lookup: { from: 'members', localField: 'followerId', foreignField: '_id', as: 'followerData' },
 };

@@ -6,6 +6,7 @@ import { Properties, Property } from '../../libs/dto/property/property.js';
 import {
 	AgentPropertiesInquiry,
 	AllPropertiesInquiry,
+	OrdinaryInquiry,
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input.js';
@@ -14,7 +15,7 @@ import { Direction, Message } from '../../libs/enums/common.enum.js';
 import { PropertyStatus } from '../../libs/enums/property.enum.js';
 import { ViewGroup } from '../../libs/enums/view.enum.js';
 import type { StatisticModifier, T } from '../../libs/types/common.js';
-import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config.js';
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config.js';
 import { MemberService } from '../member/member.service.js';
 import { ViewService } from '../view/view.service.js';
 import { LikeService } from '../like/like.service.js';
@@ -96,7 +97,6 @@ export class PropertyService {
 		// lean(): oddiy JS obyekt qaytaradi, shuning uchun unga memberData qo'sha olamiz
 		const targetProperty = await this.propertyModel.findOne(search).lean().exec();
 		if (!targetProperty) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
-
 		// Faqat login qilgan odam uchun ko'rish hisoblanadi
 		if (memberId) {
 			const viewInput = { memberId, viewRefId: propertyId, viewGroup: ViewGroup.PROPERTY };
@@ -108,6 +108,7 @@ export class PropertyService {
 				// Bazada oshdi, javobda ham yangi son ko'rinishi uchun bu yerda ham oshiramiz
 				targetProperty.propertyViews++;
 			}
+			// Joriy a'zoning shu uyga layki bo'lsa meLiked massivida ko'rsatiladi.
 			const likeInput = { memberId: memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
 			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
@@ -143,6 +144,7 @@ export class PropertyService {
 							{ $skip: (input.page - 1) * input.limit },
 							// Faqat shu sahifadagi miqdorni olamiz
 							{ $limit: input.limit },
+							lookupAuthMemberLiked(memberId),
 							// Egasini biriktiramiz
 							lookupMember,
 							// [egasi] massivini egasi obyektiga aylantiradi
@@ -182,6 +184,7 @@ export class PropertyService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
+							lookupAuthMemberLiked(memberId),
 							lookupMember,
 							{ $unwind: '$memberData' },
 						],
@@ -192,6 +195,14 @@ export class PropertyService {
 			.exec();
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		return result[0];
+	}
+
+	public async getFavorites(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
+		return await this.likeService.getFavoriteProperties(memberId, input);
+	}
+
+	public async getVisited(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
+		return await this.viewService.getVisitedProperties(memberId, input);
 	}
 	// ---------- Filtr yig'uvchi yordamchi funksiya ----------
 	// private: faqat shu klass ichida chaqiriladi
@@ -240,6 +251,7 @@ export class PropertyService {
 		return result;
 	}
 	public async likeTargetProperty(memberId: ObjectId, likeRefId: ObjectId): Promise<Property> {
+		// Faqat faol e'longa layk bosishga ruxsat beriladi.
 		const target = await this.propertyModel
 			.findOne({ _id: likeRefId, propertyStatus: PropertyStatus.ACTIVE })
 			.exec();
@@ -251,6 +263,7 @@ export class PropertyService {
 			likeGroup: LikeGroup.PROPERTY,
 		};
 
+		// Layk xizmati yozuvni qo'shish/o'chirishni hal qiladi va hisoblagich uchun +1 yoki -1 beradi.
 		const modifier: number = await this.likeService.toggleLike(input);
 		const result = await this.propertyStatsEditor({ _id: likeRefId, targetKey: 'propertyLikes', modifier: modifier });
 

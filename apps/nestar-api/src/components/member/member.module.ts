@@ -9,7 +9,7 @@ import { LikeModule } from '../like/like.module.js';
 import FollowSchema from '../../schema/Follow.model.js';
 
 @Module({
-	// Profil servisiga ko'rish va layk xizmatlarini taqdim etadi.
+	// Profil modeli, follow holatini o'qish modeli va profil service'iga kerakli modullarni ulaydi.
 	imports: [
 		MongooseModule.forFeature([
 			{ name: 'Member', schema: MemberSchema },
@@ -19,6 +19,7 @@ import FollowSchema from '../../schema/Follow.model.js';
 		ViewModule,
 		LikeModule,
 	],
+	// Resolver GraphQL so'rovlarini, service esa profil qoidalari va statistikani bajaradi.
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],
 })

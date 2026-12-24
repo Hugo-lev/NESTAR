@@ -144,7 +144,7 @@ export class MemberResolver {
 			}),
 		);
 	}
-	// Laykni faqat tizimga kirgan foydalanuvchi o'zgartira oladi.
+	// AuthGuard tokenni tekshiradi; a'zo ID si argumentdan emas, token dekoratoridan olinadi.
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async likeTargetMember(

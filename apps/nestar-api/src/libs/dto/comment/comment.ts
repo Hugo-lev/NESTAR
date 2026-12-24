@@ -2,6 +2,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';
 import { CommentGroup, CommentStatus } from '../../enums/comment.enum';
 import { Member, TotalCounter } from '../member/member';
+import { MeLiked } from '../like/like';
 
 // Bitta komment javobi
 @ObjectType()
@@ -34,6 +35,9 @@ export class Comment {
 
 	@Field(() => Member, { nullable: true })
 	memberData?: Member; // muallif ma'lumoti ($lookup orqali)
+	// Comment class ichiga, "from aggregation" qismiga qo'shildi
+	@Field(() => [MeLiked], { nullable: true }) // GraphQL uchun: MeLiked massivi, bo'lmasligi ham mumkin
+	meLiked?: MeLiked[]; // TypeScript uchun: ? belgisi ixtiyoriy degani
 }
 
 // Kommentlar ro'yxati javobi

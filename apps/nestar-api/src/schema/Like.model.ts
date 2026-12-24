@@ -4,20 +4,20 @@ import { LikeGroup } from '../libs/enums/like.enum.js';
 // Layklar (yoqtirishlar) uchun MongoDB sxemasi
 const LikeSchema = new Schema(
 	{
-		// Layk bosilgan obyekt turi
+		// Layk bosilgan obyekt turi: MEMBER, PROPERTY yoki ARTICLE.
 		likeGroup: {
 			type: String,
 			enum: LikeGroup,
 			required: true,
 		},
 
-		// Layk bosilgan obyekt ID si
+		// Tegishli turdagi kolleksiyadagi obyekt identifikatori.
 		likeRefId: {
 			type: Schema.Types.ObjectId,
 			required: true,
 		},
 
-		// Layk bosgan foydalanuvchi (Member ga bog'lanadi)
+		// Laykni bosgan a'zoning ID si; Member kolleksiyasiga reference.
 		memberId: {
 			type: Schema.Types.ObjectId,
 			required: true,
@@ -27,7 +27,7 @@ const LikeSchema = new Schema(
 	{ timestamps: true, collection: 'likes' },
 );
 
-// Bir foydalanuvchi bir obyektga faqat 1 marta layk bosa olishi uchun unikal indeks
+// Bir a'zo ayni turdagi obyektga faqat bitta layk yozuvi yarata oladi.
 LikeSchema.index({ memberId: 1, likeGroup: 1, likeRefId: 1 }, { unique: true });
 
 export default LikeSchema;

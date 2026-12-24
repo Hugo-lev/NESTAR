@@ -10,6 +10,7 @@ import { LikeModule } from '../like/like.module.js';
 
 @Module({
 	imports: [
+		// Maqola kolleksiyasi, guardlar va maqolaga kerakli member/view/like xizmatlari.
 		// "BoardArticle" modelini shu modulga ulaymiz
 		MongooseModule.forFeature([
 			{
@@ -22,6 +23,7 @@ import { LikeModule } from '../like/like.module.js';
 		ViewModule, // ViewService ishlatilgani uchun
 		LikeModule,
 	],
+	// Resolver GraphQL API ni, service maqola va layk qoidalarini bajaradi.
 	providers: [BoardArticleResolver, BoardArticleService],
 	// Service ni EXPORT qilamiz — CommentModule uni ishlata olishi uchun
 	exports: [BoardArticleService],

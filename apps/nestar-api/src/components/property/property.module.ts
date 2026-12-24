@@ -10,12 +10,14 @@ import { LikeModule } from '../like/like.module.js';
 
 @Module({
 	imports: [
+		// Uy modeli va resolver/service ishlatadigan auth, member, view hamda like modullari.
 		MongooseModule.forFeature([{ name: 'Property', schema: PropertySchema }]),
 		AuthModule,
 		MemberModule,
 		ViewModule,
 		LikeModule,
 	],
+	// GraphQL endpointlari va uyga oid biznes qoidalari.
 	providers: [PropertyResolver, PropertyService],
 	exports: [PropertyService],
 })

@@ -5,20 +5,23 @@ const FollowSchema = new Schema(
 	{
 		// Kuzatilayotgan foydalanuvchi ID si
 		followingId: {
+			// Obuna qilingan a'zoning Member._id qiymati.
 			type: Schema.Types.ObjectId,
 			required: true,
 		},
 
 		// Obuna bo'lgan foydalanuvchi ID si
 		followerId: {
+			// Obuna bosgan a'zoning Member._id qiymati.
 			type: Schema.Types.ObjectId,
 			required: true,
 		},
 	},
+	// Har bir yozuvga createdAt va updatedAt maydonlarini avtomatik qo'shadi.
 	{ timestamps: true },
 );
 
-// Bir foydalanuvchi bir kishiga faqat bir marta obuna bo'la olishi uchun unikal indeks
+// Bir yo'nalishdagi a'zolar juftligiga takroriy follow yozuvi kiritilishini taqiqlaydi.
 FollowSchema.index({ followingId: 1, followerId: 1 }, { unique: true });
 
 export default FollowSchema;

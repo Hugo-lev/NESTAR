@@ -14,12 +14,14 @@ import { LikeInput } from '../../libs/dto/like/like.input.js';
 import { LikeGroup } from '../../libs/enums/like.enum.js';
 import { LikeService } from '../like/like.service.js';
 import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow.js';
+import { lookupAuthMemberLiked } from '../../libs/config.js';
 
 @Injectable()
 export class MemberService {
 	// A'zolar modeli, autentifikatsiya va ko'rishlar bilan ishlovchi servislar.
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		// Profilni so'rayotgan a'zo bilan target profil orasidagi obunani tekshiradi.
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private authService: AuthService,
 		private viewService: ViewService,
@@ -91,6 +93,8 @@ export class MemberService {
 		};
 		const targetMember = await this.memberModel.findOne(search).lean().exec();
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		// Profilni ko'rayotgan loginli a'zo uchun layk va follow holatini javobga qo'shamiz.
+		// Mehmon uchun bu maydonlar bo'sh massiv bo'ladi.
 		targetMember.meLiked = memberId
 			? await this.likeService.checkLikeExistence({ memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER })
 			: [];
@@ -128,7 +132,7 @@ export class MemberService {
 				{
 					$facet: {
 						// list so'ralgan sahifadagi agentlarni qaytaradi.
-						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }, lookupAuthMemberLiked(memberId)],
 						// metaCounter sahifalash uchun mos kelgan jami sonni hisoblaydi.
 						metaCounter: [{ $count: 'total' }],
 					},
@@ -141,7 +145,7 @@ export class MemberService {
 		return result[0];
 	}
 	public async likeTargetMember(memberId: ObjectId, likeRefId: ObjectId): Promise<Member> {
-		// 1) Like qilinayotgan member mavjud va ACTIVE ekanini tekshiramiz
+		// Layk maqsadi mavjud va faol a'zo ekanini tekshiramiz.
 		const target = await this.memberModel.findOne({ _id: likeRefId, memberStatus: MemberStatus.ACTIVE }).exec();
 		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
@@ -151,10 +155,10 @@ export class MemberService {
 			likeGroup: LikeGroup.MEMBER,
 		};
 
-		// 2) Like toggle: +1 yoki -1 qaytaradi
+		// Shu a'zoga avvalgi laykni qo'shadi yoki bekor qilib, hisoblagich o'zgarishini qaytaradi.
 		const modifier: number = await this.likeService.toggleLike(input);
 
-		// 3) memberLikes hisoblagichini shu songa o'zgartiramiz
+		// Qaytgan +1/-1 bilan maqsad a'zoning layklar sonini yangilaymiz.
 		const result = await this.memberStatsEditor({ _id: likeRefId, targetKey: 'memberLikes', modifier: modifier });
 
 		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
@@ -215,6 +219,8 @@ export class MemberService {
 	}
 
 	public async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
+		// A'zolar orasida follow hujjati bo'lsa, GraphQL uchun myFollowing=true yozuvini qaytaramiz.
+		// exists() mos hujjat bor-yo'qligini tekshiradi va to'liq hujjatni yuklamaydi.
 		const exists = await this.followModel.exists({ followerId, followingId }).exec();
 		return exists ? [{ followerId, followingId, myFollowing: true }] : [];
 	}

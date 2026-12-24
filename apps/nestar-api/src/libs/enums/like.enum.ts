@@ -1,12 +1,15 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-// Layk qaysi obyekt turiga (foydalanuvchi, mulk yoki maqola) bosilgani
+// Har bir layk yozuvi qaysi turdagi obyektga tegishli ekanini belgilaydi.
 export enum LikeGroup {
+	// A'zo profiliga qo'yilgan layk.
 	MEMBER = 'MEMBER',
+	// Uy e'loniga qo'yilgan layk.
 	PROPERTY = 'PROPERTY',
+	// Forum maqolasiga qo'yilgan layk.
 	ARTICLE = 'ARTICLE',
 }
-// GraphQL sxemasiga enum sifatida ro'yxatdan o'tkazish
+// Enum qiymatlarini GraphQL input va output maydonlarida ishlatish uchun ro'yxatdan o'tkazadi.
 registerEnumType(LikeGroup, {
 	name: 'LikeGroup',
 });

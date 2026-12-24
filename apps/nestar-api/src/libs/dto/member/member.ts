@@ -84,9 +84,11 @@ export class Member {
 	accessToken?: string;
 	/** from aggregation **/
 
+	// Profilni so'ragan foydalanuvchi shu a'zoni layk qilgan bo'lsa, bitta element keladi.
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 
+	// Profilni so'ragan foydalanuvchi shu a'zoni kuzatayotgan bo'lsa, bitta element keladi.
 	@Field(() => [MeFollowed], { nullable: true })
 	meFollowed?: MeFollowed[];
 }

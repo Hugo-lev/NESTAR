@@ -83,6 +83,7 @@ export class Property {
 	// nullable: true = bo'sh bo'lishi mumkin
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
+	// Loginli so'rovchining shu uyga layk holati; mehmon so'rovida maydon berilmasligi mumkin.
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 }
