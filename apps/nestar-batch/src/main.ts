@@ -1,12 +1,8 @@
 import { NestFactory } from '@nestjs/core';
-import { NestarBatchModule } from './nestar-batch.module.js';
+import { BatchModule } from './batch.module';
 
-// Fonda ishlaydigan batch (rejali vazifalar) ilovasini ishga tushirish
 async function bootstrap() {
-	const app = await NestFactory.create(NestarBatchModule);
-
-	// .env dagi PORT_BATCH portida serverni tinglashga qo'yish (standart: 3001)
-	await app.listen(process.env.PORT_BATCH ?? 3001);
+	const app = await NestFactory.create(BatchModule);
+	await app.listen(process.env.PORT_BATCH ?? 3000);
 }
-
 void bootstrap();

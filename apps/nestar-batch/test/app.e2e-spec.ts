@@ -2,15 +2,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { NestarBatchModule } from './../src/nestar-batch.module.js';
+import { BatchModule } from './../src/batch.module';
 
-// nestar-batch ilovasining E2E testi
-describe('NestarBatchController (e2e)', () => {
+describe('BatchController (e2e)', () => {
 	let app: INestApplication<App>;
 
 	beforeEach(async () => {
 		const moduleFixture: TestingModule = await Test.createTestingModule({
-			imports: [NestarBatchModule],
+			imports: [BatchModule],
 		}).compile();
 
 		app = moduleFixture.createNestApplication();
@@ -18,7 +17,7 @@ describe('NestarBatchController (e2e)', () => {
 	});
 
 	it('/ (GET)', () => {
-		return request(app.getHttpServer()).get('/').expect(200).expect('nestar-batch!');
+		return request(app.getHttpServer()).get('/').expect(200).expect('Welcome to Nestar BATCH Server!');
 	});
 
 	afterEach(async () => {

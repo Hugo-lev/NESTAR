@@ -15,7 +15,7 @@
 		"start:dev:batch": "nest start nestar-batch --watch --env-file .env",
 		"start:debug": "nest start --debug --watch --env-file .env",
 		"start:prod": "node --env-file=.env dist/apps/nestar-api/main.js",
-		"start:prod:batch": "node --env-file=.env dist/apps/nestar-batch/main.js",
+		"start:prod:batch": "node --env-file=.env dist/apps/nestar-batch/apps/nestar-batch/src/main.js",
 		"lint": "oxlint --type-aware apps/",
 		"test": "vitest run",
 		"test:watch": "vitest",
@@ -36,6 +36,9 @@
 		"@nestjs/mongoose": "^12.0.2",
 		"@nestjs/observe": "^0.3.0",
 		"@nestjs/platform-express": "^12.0.1",
+		"@nestjs/platform-ws": "^12.7.6",
+		"@nestjs/schedule": "^12.0.5",
+		"@nestjs/websockets": "^12.7.6",
 		"axios": "^1.22.0",
 		"bcryptjs": "^3.0.3",
 		"class-transformer": "^0.5.1",
@@ -45,7 +48,8 @@
 		"mongoose": "^9.13.1",
 		"reflect-metadata": "^0.2.2",
 		"rxjs": "^7.8.1",
-		"uuid": "^14.0.3"
+		"uuid": "^14.0.3",
+		"ws": "^8.23.4"
 	},
 	"devDependencies": {
 		"@nestjs/cli": "^12.0.0",
@@ -57,6 +61,7 @@
 		"@types/node": "^24.0.0",
 		"@types/supertest": "^7.0.0",
 		"@types/uuid": "^10.0.0",
+		"@types/ws": "^8.18.2",
 		"@vitest/coverage-v8": "^4.1.2",
 		"oxlint": "^1.58.0",
 		"oxlint-tsgolint": "^7.0.2001",
